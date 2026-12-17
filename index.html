@@ -1,21 +1,27 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#07080c" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="./icon-192.png" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>우석의 iPhone · 환승연애 本篇＋外传·完</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/reboot/main.tsx"></script>
-  </body>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>우석의 iPhone · 환승연애</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="stage">
+  <div id="phone">
+    <div id="notch" aria-hidden="true"></div>
+    <div id="statusbar" aria-hidden="true">
+      <span id="sb-time">9:41</span>
+      <span id="sb-icons">▂▄▆&nbsp;Wi-Fi&nbsp;<span id="sb-batt"><i></i></span></span>
+    </div>
+    <main id="screen" aria-live="polite"></main>
+    <div id="toast" hidden></div>
+    <div id="homebar" aria-hidden="true"></div>
+  </div>
+  <p id="hint">클릭 / 스페이스바로 다음 이야기 · ← 이전</p>
+</div>
+</body>
 </html>
