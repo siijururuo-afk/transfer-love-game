@@ -239,8 +239,11 @@ function itemHTML(f, isLatest, groupItems) {
     case 'photo':
       return `<div class="photo-card"><div class="photo-img">🏔</div>${PLACEHOLDER.test(f.x) ? '' : `<p>${x}</p>`}
         <p style="padding-top:0"><button data-like="${f.g}" style="color:#fff">${likes.has(f.g) ? '♥ 좋아요' : '♡ 좋아요'}</button></p></div>`;
-    case 'file':
-      return `<p>${x}</p>`;
+    case 'file': {
+      const idx = groupItems.indexOf(f);
+      const narr = idx < 2 || idx === groupItems.length - 1;
+      return `<p class="${narr ? 'doc-narr' : 'doc-letter'}">${x}</p>`;
+    }
     case 'memo':
       if (/^https?:\/\//.test(f.x)) return `<p><a class="memo-link" href="${esc(f.x)}" target="_blank" rel="noopener">🎵 BGM / 참고 링크 열기</a></p>`;
       return `<p class="${groupItems[0] === f && f.x.length <= 25 ? 'note-title' : ''}">${x}</p>`;

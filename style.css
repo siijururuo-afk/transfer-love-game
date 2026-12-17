@@ -356,3 +356,12 @@ button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;pad
  font-size:19px;line-height:38px;text-indent:2em;margin:0;color:#26262e;letter-spacing:.02em}
 .doc p:nth-child(odd){transform:rotate(.12deg)}
 .doc p:nth-child(even){transform:rotate(-.1deg)}
+
+/* ---- X letter v2: narration plain, letter handwritten ---- */
+.doc{background:linear-gradient(180deg,#fffdf6,#faf5e8);transform:none}
+.doc::before{display:none}
+.doc h3{font-family:"Ma Shan Zheng",cursive;font-size:26px;color:#333}
+.doc p.doc-narr{font-family:-apple-system,"PingFang SC",sans-serif;font-size:15.5px;line-height:1.75;
+ color:#6b6b72;text-indent:0;margin:0 0 16px;transform:none}
+.doc p.doc-letter{font-family:"Ma Shan Zheng","LXGW WenKai TC",cursive;font-size:21px;line-height:1.9;
+ color:#1e2a4a;text-indent:2em;margin:0 0 10px;letter-spacing:.03em}
