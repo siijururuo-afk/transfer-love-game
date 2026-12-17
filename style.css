@@ -263,3 +263,29 @@ button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;pad
 .chip-row{display:flex;gap:8px;padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
 .chip{flex:none;padding:8px 14px;border-radius:999px;background:#e9e9ee;font-size:14px;color:#333}
 .chip.on{background:#111;color:#fff;font-weight:700}
+
+/* ---- fixes: no fake phone chrome on real phones, no duplicate subtitle ---- */
+@media(max-width:520px){
+  #notch,#statusbar,#homebar,#hint{display:none!important}
+  #phone{border-radius:0;height:100dvh;box-shadow:none}
+  #stage{padding:0}
+  .app-head{padding-top:14px}
+  .kkt-head{padding-top:14px}
+  .msg-head{padding-top:14px}
+  .sheet-head{padding-top:18px}
+  .lock-date{margin-top:64px}
+  .widget{margin-top:26px}
+  .advance{margin-bottom:18px}
+  .kkt-input,.msg-input,.fake-input{margin-bottom:18px;padding-bottom:14px}
+}
+.tving-player{flex:none;height:150px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;
+ background:linear-gradient(160deg,#2e3d5c,#7d8aa5 55%,#23232e)}
+.tving-player::before{content:"";position:absolute;inset:0;background:radial-gradient(200px 120px at 74% 24%,rgba(255,220,180,.65),transparent 70%),linear-gradient(0deg,rgba(0,0,0,.55),transparent 60%)}
+.tving-player .live-tag{position:absolute;top:12px;left:14px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700}
+.tving-player .live-tag b{color:#ff4d6a}
+.tving-player .play{position:relative;font-size:34px;color:rgba(255,255,255,.95);text-shadow:0 4px 20px rgba(0,0,0,.5)}
+.tving-player .player-title{position:absolute;left:16px;bottom:12px;font-weight:800;font-size:16px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.sub-line{text-align:left;padding:0 2px}
+.advance{padding:12px;font-size:15px;border-radius:12px}
+.app-tving .advance,.app-youtube .advance{background:#1c1c22;color:#fff}
+.head-btn{background:transparent;opacity:.75;padding:6px 4px}

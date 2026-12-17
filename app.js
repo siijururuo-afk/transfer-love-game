@@ -84,7 +84,7 @@ function renderLock() {
       <button class="notif" data-act="chapters">
         <span class="n-icon g-chapters">▦</span>
         <span style="flex:1"><b>에피소드<small>${Math.round(pos / TOTAL * 100)}%</small></b>
-        <p>${pos} / ${TOTAL} · ${epLabel(ci)} 진행 중</p></span>
+        <p>${epLabel(ci)} 진행 중</p></span>
       </button>
     </div>
     <div class="lock-bottom"><span class="lock-round">🔦</span><span class="lock-round">📷</span></div>
@@ -160,7 +160,7 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'theqoo_post': {
       const first = groupItems[0] === f;
-      if (first) return `<div class="tq-post"><h3>${x.replace(/^\[|\]$/g, '')}</h3>
+      if (first) return `<div class="tq-post"><h3>${x.replace(/^\[|\]$/g, '').replace(/^匿名的德库\s*ㅣ\s*/, '')}</h3>
         <div class="tq-meta"><span>익명의 더쿠</span><span>조회 ${1200 + f.g * 7 % 48000}</span><span>추천 ${40 + f.g % 900}</span></div>
         <div class="tq-actions">${likeBtn(f, '추천 ' + (40 + f.g % 900))}<button data-like="${f.g}">댓글 쓰기</button></div></div>`;
       return `<div class="tq-post" style="border-bottom:none;padding-top:0"><p class="tq-body">${x}</p></div>`;
@@ -219,11 +219,11 @@ function itemHTML(f, isLatest, groupItems) {
 }
 function headHTML(app, ci) {
   const back = `<button class="back" id="to-home" aria-label="홈으로">‹</button>`;
-  const tools = `<span class="spacer"></span><button class="head-btn" id="prev">↩ 이전</button><button class="head-btn" id="to-eps">에피소드</button>`;
+  const tools = `<span class="spacer"></span><button class="head-btn" id="prev">이전</button><button class="head-btn" id="to-eps">목록</button>`;
   switch (app) {
     case 'tving': return `<div class="app-head">${back}<span class="tving-logo">TVING<i>.</i></span><span class="sub">환승연애10 ${epLabel(ci)}</span>${tools}</div>
-      <div class="tving-stage"><span class="sil a"></span><span class="sil b"></span><span class="live-tag"><b>●</b> 본방송</span>
-      <div class="stage-sub" id="stage-sub"></div></div>`;
+      <div class="tving-player"><span class="live-tag"><b>●</b> 본방송</span><span class="play">▶</span>
+      <span class="player-title">환승연애10 ${epLabel(ci)}</span></div>`;
     case 'theqoo': return `<div class="app-head">${back}<span class="theqoo-logo">theqoo<i>.</i></span>${tools}</div>
       <div class="theqoo-board"><b>스퀘어</b><span>핫게시판</span><span>연예</span><span>방송</span></div>`;
     case 'youtube': return `<div class="app-head">${back}<span class="title">▶ YouTube</span>${tools}</div>
@@ -240,12 +240,12 @@ function headHTML(app, ci) {
 }
 function footHTML(app) {
   const n = nextItem();
-  const label = !n ? '마지막 이야기예요' : '다음 이야기';
-  const sub = n ? `${APPS[n.app].name} · ${epLabel(n.ch)} (${pos}/${TOTAL})` : `${TOTAL}/${TOTAL} 완독`;
+  const label = !n ? '마지막 이야기예요' : '다음 이야기 ›';
+  const sub = '';
   if (app === 'kkt') return `<div class="kkt-input"><button class="plus" id="prev2" title="이전">↩</button><button class="box" id="advance">메시지 입력</button><button class="send" id="advance2">↑</button></div>`;
   if (app === 'messages') return `<div class="msg-input"><button class="plus" id="prev2" title="이전">↩</button><button class="box" id="advance">iMessage</button><button class="send" id="advance2">↑</button></div>`;
   if (app === 'theqoo') return `<div class="fake-input"><button class="box" id="advance">댓글을 입력하세요</button><button class="go" id="advance2">등록</button></div>`;
-  return `<button class="advance" id="advance">${label}<small>${sub}</small></button>`;
+  return `<button class="advance" id="advance">${label}</button>`;
 }
 function renderStory(advanceFirst) {
   if (advanceFirst && pos < TOTAL) pos++;
@@ -276,8 +276,6 @@ function renderStory(advanceFirst) {
     </div>
     ${footHTML(app)}
   </div>`;
-  const stageSub = $('#stage-sub');
-  if (stageSub) stageSub.textContent = f.t === 'tving' ? f.x : '';
   const sc = $('#story-scroll'); sc.scrollTop = sc.scrollHeight;
   const adv = () => advance();
   ['advance', 'advance2'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = adv; });
@@ -302,7 +300,7 @@ function advance() {
   const before = flat[pos - 1], n = flat[pos];
   pos++; save();
   renderStory(false);
-  if (before && n.app !== before.app) notifyApp(n.app);
+  
 }
 
 /* ---------- chapters / text ---------- */
