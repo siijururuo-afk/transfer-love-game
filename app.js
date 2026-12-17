@@ -17,7 +17,7 @@ flat.forEach(f => {
   if (last && last.app === f.app && last.ch === f.ch) { last.end = f.g; }
   else groups.push({app: f.app, ch: f.ch, start: f.g, end: f.g});
 });
-flat.forEach(f => f.group = groups.findIndex(g => f.g >= g.start && f.g <= g.end));
+groups.forEach((g, gi) => { for (let i = g.start; i <= g.end; i++) flat[i].group = gi; });
 
 const APPS = {
   tving:{name:'TVING', glyph:'TVING', cls:'g-tving', dark:true},
@@ -49,6 +49,17 @@ const epOf = g => flat[Math.min(g, TOTAL - 1)].ch;
 const epStart = ci => flat.find(f => f.ch === ci).g;
 const epEnd = ci => { const a = flat.filter(f => f.ch === ci); return a[a.length - 1].g + 1; };
 const epLabel = ci => ci < 10 ? (ci + 1) + '화' : '번외 ' + (ci === 10 ? '상' : '하');
+/* items that are pure headers: revealing one also reveals what follows,
+   so a tap never lands on a lone title / comment-count / Q line */
+const PLACEHOLDER = /^（(照片|图片|视频|动图|链接|X介绍信照片)）$|^\[图片\]$/;
+const isHeader = f => !!f && (
+  /^\d+\.\s*(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)/.test(f.x) ||
+  /^评论\s*[（(]?\s*[\d.]+[千条]?\s*[）)]?$/.test(f.x) ||
+  f.x.startsWith('Q.') || /^(宇硕|承衍|曜汉|男嘉宾\d?|女嘉宾\d?)(的)?采访$/.test(f.x) ||
+  (f.t === 'theqoo_post' && /^\[.+\]$/.test(f.x)) ||
+  (f.t === 'youtube_post') ||
+  (PLACEHOLDER.test(f.x) && flat[f.g + 1] && PLACEHOLDER.test(flat[f.g + 1].x)));
+function reveal() { while (pos < TOTAL && isHeader(flat[pos - 1]) && flat[pos].ch === flat[pos - 1].ch) pos++; }
 
 function chrome(dark) {
   $('#statusbar').classList.toggle('dark', !dark);
@@ -115,7 +126,7 @@ function renderHome() {
       <div class="bar"><i style="width:${pct}%"></i></div>
     </button>
     <div class="apps">
-      ${icon('tving')}${icon('theqoo')}${icon('youtube')}${icon('instagram')}
+      ${icon('tving')}${icon('theqoo')}${icon('youtube')}<button class="app-icon" data-deco="Instagram"><span class="glyph g-instagram">◎</span>Instagram</button>
       ${icon('photos')}${icon('files')}${icon('notes')}
       <button class="app-icon" data-go="chapters"><span class="glyph g-chapters">▦</span>에피소드</button>
       <button class="app-icon" data-go="text"><span class="glyph g-text">Aa</span>텍스트 모드</button>
@@ -130,11 +141,11 @@ function renderHome() {
       ${icon('messages', false)}${icon('kkt', false)}
     </div>
   </div>`;
-  $('#continue').onclick = () => pos >= TOTAL ? renderChapters() : renderStory(true);
+  $('#continue').onclick = () => pos >= TOTAL ? renderChapters() : pos === 0 ? (pos = 1, reveal(), save(), renderStory()) : renderStory();
   document.querySelectorAll('[data-app]').forEach(b => b.onclick = () => {
     const app = b.dataset.app, n = nextItem();
-    if (n && n.app === app) renderStory(true);
-    else if (flat.slice(0, pos).some(f => f.app === app)) { toast(`<span>${APPS[app].name} · 지난 이야기는 이어보기에서 순서대로 나와요</span>`); renderStory(false); }
+    if (n && n.app === app) { if (pos === 0) { pos = 1; reveal(); save(); } renderStory(); }
+    else if (flat.slice(0, pos).some(f => f.app === app)) toast(`<span>${APPS[app].name} · 지난 이야기는 텍스트 모드에서 다시 볼 수 있어요</span>`);
     else toast(`<span>${APPS[app].name} · 아직 새 소식이 없어요</span>`);
   });
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () =>
@@ -159,24 +170,34 @@ function itemHTML(f, isLatest, groupItems) {
       return `<div class="interview-card">${f.s ? `<span class="who ${f.s === '承衍' ? 'blue' : ''}">${esc(f.s)}</span>` : ''}<p>${esc(bodyOf(f))}</p></div>`;
     }
     case 'theqoo_post': {
+      if (PLACEHOLDER.test(f.x)) return `<div class="tq-img">${f.x.includes('视频') || f.x.includes('动图') ? '▶' : '🖼'}</div>`;
       const first = groupItems[0] === f;
-      if (first) return `<div class="tq-post"><h3>${x.replace(/^\[|\]$/g, '').replace(/^匿名的德库\s*ㅣ\s*/, '')}</h3>
+      const title = x.replace(/^\[|\]$/g, '').replace(/\.(jpg|gif)$/i, '')
+        .replace(/^(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)\s*[ㅣ丨|]?\s*/, '');
+      if (first) return `<div class="tq-post">${title ? `<h3>${title}</h3>` : ''}
         <div class="tq-meta"><span>익명의 더쿠</span><span>조회 ${1200 + f.g * 7 % 48000}</span><span>추천 ${40 + f.g % 900}</span></div>
-        <div class="tq-actions">${likeBtn(f, '추천 ' + (40 + f.g % 900))}<button data-like="${f.g}">댓글 쓰기</button></div></div>`;
-      return `<div class="tq-post" style="border-bottom:none;padding-top:0"><p class="tq-body">${x}</p></div>`;
+        <div class="tq-actions">${likeBtn(f, '추천 ' + (40 + f.g % 900))}<button data-advance="1">댓글 쓰기</button></div></div>`;
+      return `<div class="tq-post" style="border-bottom:none;padding-top:0"><p class="tq-body">${title && title !== x ? title : x}</p></div>`;
     }
     case 'theqoo_comment': {
       if (/^评论/.test(f.x)) return `<div class="tq-count">${x}</div>`;
-      if (/^\d+\.\s/.test(f.x)) return `<div class="tq-comment"><div class="c-meta"><b>${x}</b><span>추천 ${f.g % 300}</span></div></div>`;
+      if (/^\d+\.\s/.test(f.x)) return `<div class="tq-comment" style="border-bottom:none;padding-bottom:0"><div class="c-meta"><b>${x.replace(/(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)/, '익명의 더쿠')}</b><span>${likeBtn(f, '추천 ' + (f.g % 300))}</span></div></div>`;
       const reply = f.x.startsWith('ㄴ');
-      return `<div class="tq-comment ${reply ? 'reply' : ''}"><div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (f.g % 400))}</span></div><p>${esc(reply ? f.x.slice(1) : f.x)}</p></div>`;
+      const prev = flat[f.g - 1];
+      const afterNum = prev && /^\d+\.\s/.test(prev.x);
+      return `<div class="tq-comment ${reply ? 'reply' : ''}">${afterNum ? '' : `<div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (f.g % 400))}</span></div>`}<p>${esc(reply ? f.x.slice(1) : f.x)}</p></div>`;
     }
     case 'youtube_post': {
+      if (PLACEHOLDER.test(f.x)) return '';
       const first = groupItems[0] === f;
-      if (first && f.x !== '（YouTube视频）') return `<div class="yt-title">${x.replace(/^\[|\]$/g, '')}</div>
+      if (first) return `<div class="yt-title">${x.replace(/^\[|\]$/g, '')}</div>
         <div class="yt-channel"><span class="yt-ava">승</span><span><b>승석 커플</b><small>구독자 ${12 + f.ch}만 명</small></span>
         <button class="yt-sub" data-like="${f.g}">${likes.has(f.g) ? '구독 중' : '구독'}</button></div>`;
       return `<div class="yt-title" style="font-size:15px;color:#ccc">${x}</div>`;
+    }
+    case 'youtube_qa': {
+      if (f.x.startsWith('Q.')) return `<div class="yt-qa-q">Q. ${esc(f.x.slice(2).trim())}</div>`;
+      return `<div class="yt-qa">${f.s ? `<b class="${f.s === '承衍' ? 'blue' : ''}">${esc(f.s)}</b>` : ''}<p>${esc(bodyOf(f))}</p></div>`;
     }
     case 'youtube_comment': {
       if (/^评论/.test(f.x)) return `<div class="tq-count" style="color:#fff">${x}</div>`;
@@ -191,6 +212,7 @@ function itemHTML(f, isLatest, groupItems) {
       return `<div class="bubble-ios ${out ? 'green' : 'in'}">${x}</div>`;
     }
     case 'kkt': {
+      if (!f.s) return `<div class="kkt-narr">${x}</div>`;
       const me = f.s === '宇硕';
       const prev = flat[f.g - 1];
       const grouped = prev && prev.t === 'kkt' && prev.s === f.s;
@@ -204,16 +226,17 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'instagram':
       return `<div class="ig-post-head"><span class="ig-ring"><i>승</i></span><b>seungseok.official</b></div>
-        <div class="ig-img">${x}</div>
+        <div class="ig-img">🖼</div>
         <div class="ig-actions"><button class="${likes.has(f.g) ? 'liked' : ''}" data-like="${f.g}">${likes.has(f.g) ? '♥' : '♡'}</button><span>💬</span><span>➤</span></div>
         <div class="ig-caption"><b>seungseok.official</b>${x}</div>`;
     case 'photo':
-      return `<div class="photo-card"><div class="photo-img">🏔</div><p>${x}</p>
+      return `<div class="photo-card"><div class="photo-img">🏔</div>${PLACEHOLDER.test(f.x) ? '' : `<p>${x}</p>`}
         <p style="padding-top:0"><button data-like="${f.g}" style="color:#fff">${likes.has(f.g) ? '♥ 좋아요' : '♡ 좋아요'}</button></p></div>`;
     case 'file':
       return `<p>${x}</p>`;
     case 'memo':
-      return `<p class="${f.idx === 0 ? 'note-title' : ''}">${x}</p>`;
+      if (/^https?:\/\//.test(f.x)) return `<p><a class="memo-link" href="${esc(f.x)}" target="_blank" rel="noopener">🎵 BGM / 참고 링크 열기</a></p>`;
+      return `<p class="${groupItems[0] === f && f.x.length <= 25 ? 'note-title' : ''}">${x}</p>`;
     default: return `<div class="sub-line">${x}</div>`;
   }
 }
@@ -228,9 +251,9 @@ function headHTML(app, ci) {
       <div class="theqoo-board"><b>스퀘어</b><span>핫게시판</span><span>연예</span><span>방송</span></div>`;
     case 'youtube': return `<div class="app-head">${back}<span class="title">▶ YouTube</span>${tools}</div>
       <div class="yt-player"><span class="live">LIVE</span><span class="dur">${EP_TIME[ci]}</span></div>`;
-    case 'messages': return `<div class="msg-head" style="position:relative"><button class="back" id="to-home" style="position:absolute;left:12px;top:64px;font-size:26px;color:#0a84ff">‹</button><div class="ava">제</div><b>제작진</b> <span>›</span></div>`;
+    case 'messages': return `<div class="msg-head" style="position:relative"><button class="back" id="to-home" style="position:absolute;left:12px;top:14px;font-size:26px;color:#0a84ff">‹</button><button class="head-btn" id="to-eps" style="position:absolute;right:12px;top:18px">목록</button><div class="ava">제</div><b>제작진</b> <span>›</span></div>`;
     case 'kkt': return `<div class="kkt-head"><button class="back" id="to-home">‹</button>
-      <span class="room">승연 <small>2</small></span><span class="icons">⌕ ☰</span></div>`;
+      <span class="room">승연 <small>2</small></span><span class="icons">⌕</span><button class="head-btn" id="to-eps">목록</button></div>`;
     case 'instagram': return `<div class="app-head">${back}<span class="ig-logo">Instagram</span>${tools}</div>`;
     case 'photos': return `<div class="app-head">${back}<span class="title">사진</span><span class="sub">환승연애 ${epLabel(ci)}</span>${tools}</div>`;
     case 'files': return `<div class="app-head">${back}<span class="title">파일</span><span class="sub">X 소개서</span>${tools}</div>`;
@@ -240,15 +263,14 @@ function headHTML(app, ci) {
 }
 function footHTML(app) {
   const n = nextItem();
-  const label = !n ? '마지막 이야기예요' : '다음 이야기 ›';
+  const label = !n ? '에피소드 목록으로' : pos === epEnd(flat[pos - 1].ch) ? '다음 화 보기 ›' : '다음 이야기 ›';
   const sub = '';
   if (app === 'kkt') return `<div class="kkt-input"><button class="plus" id="prev2" title="이전">↩</button><button class="box" id="advance">메시지 입력</button><button class="send" id="advance2">↑</button></div>`;
   if (app === 'messages') return `<div class="msg-input"><button class="plus" id="prev2" title="이전">↩</button><button class="box" id="advance">iMessage</button><button class="send" id="advance2">↑</button></div>`;
   if (app === 'theqoo') return `<div class="fake-input"><button class="box" id="advance">댓글을 입력하세요</button><button class="go" id="advance2">등록</button></div>`;
   return `<button class="advance" id="advance">${label}</button>`;
 }
-function renderStory(advanceFirst) {
-  if (advanceFirst && pos < TOTAL) pos++;
+function renderStory(keepScroll) {
   save();
   screen = 'story';
   const f = flat[Math.max(0, pos - 1)];
@@ -276,12 +298,12 @@ function renderStory(advanceFirst) {
     </div>
     ${footHTML(app)}
   </div>`;
-  const sc = $('#story-scroll'); sc.scrollTop = sc.scrollHeight;
+  const sc = $('#story-scroll'); sc.scrollTop = keepScroll != null ? keepScroll : sc.scrollHeight;
   const adv = () => advance();
   ['advance', 'advance2'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = adv; });
   const home = $('#to-home'); if (home) home.onclick = renderHome;
   const eps = $('#to-eps'); if (eps) eps.onclick = renderChapters;
-  ['prev','prev2'].forEach(id=>{const b=document.getElementById(id); if(b) b.onclick=()=>{ if(pos>1){pos--;save();renderStory(false);} };});
+  ['prev','prev2'].forEach(id=>{const b=document.getElementById(id); if(b){ b.disabled = pos<=1; b.style.opacity = pos<=1 ? .35 : 1; b.onclick=()=>goPrev(); }});
   const ne = $('#next-ep'); if (ne) ne.onclick = adv;
   const eh = $('#end-home'); if (eh) eh.onclick = renderHome;
   sc.addEventListener('click', e => {
@@ -289,18 +311,28 @@ function renderStory(advanceFirst) {
     if (like) {
       const gId = +like.dataset.like;
       likes.has(gId) ? likes.delete(gId) : likes.add(gId);
-      save(); renderStory(false); return;
+      save(); renderStory(sc.scrollTop); return;
     }
-    if (e.target.closest('button')) return;
+    if (e.target.closest('[data-advance]')) { advance(); return; }
+    if (e.target.closest('button, a')) return;
+    if (String(window.getSelection())) return;
     advance();
   });
 }
+let lastAdvance = 0;
 function advance() {
+  const now = Date.now();
+  if (now - lastAdvance < 200) return;   // swallow double-tap double-fire
+  lastAdvance = now;
   if (pos >= TOTAL) { renderChapters(); return; }
-  const before = flat[pos - 1], n = flat[pos];
-  pos++; save();
-  renderStory(false);
-  
+  pos++; reveal(); save();
+  renderStory();
+}
+function goPrev() {
+  if (pos <= 1) return;
+  pos--;
+  while (pos > 1 && isHeader(flat[pos - 1])) pos--;
+  save(); renderStory();
 }
 
 /* ---------- chapters / text ---------- */
@@ -323,7 +355,9 @@ function renderChapters() {
   </div>`;
   $('#to-home').onclick = renderHome;
   document.querySelectorAll('[data-ep]').forEach(b => b.onclick = () => {
-    pos = epStart(+b.dataset.ep) + 1; save(); renderStory(false);
+    const ci = +b.dataset.ep;
+    if (!(pos > epStart(ci) && pos <= epEnd(ci))) { pos = epStart(ci) + 1; reveal(); }
+    save(); renderStory();
   });
 }
 function renderText(keepCh) {
@@ -341,14 +375,14 @@ function renderText(keepCh) {
   </div>`;
   $('#to-home').onclick = renderHome;
   document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { textCh = +b.dataset.ch; renderText(true); });
-  document.querySelectorAll('[data-g]').forEach(p => p.onclick = () => { pos = +p.dataset.g + 1; save(); renderStory(false); });
+  document.querySelectorAll('[data-g]').forEach(p => p.onclick = () => { pos = +p.dataset.g + 1; reveal(); save(); renderStory(); });
   const curEl = document.querySelector('.text-body .cur');
   if (curEl) curEl.scrollIntoView({block: 'center'});
 }
 
 document.addEventListener('keydown', e => {
   if (screen === 'story' && (e.key === ' ' || e.key === 'ArrowRight')) { e.preventDefault(); advance(); }
-  else if (screen === 'story' && e.key === 'ArrowLeft' && pos > 1) { pos--; save(); renderStory(false); }
+  else if (screen === 'story' && e.key === 'ArrowLeft') { goPrev(); }
   else if (screen === 'lock' && e.key === ' ') { e.preventDefault(); renderHome(); }
 });
 renderLock();
