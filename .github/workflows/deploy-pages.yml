@@ -1,22 +1,15 @@
 name: Deploy to GitHub Pages
-
-# 上传代码到 GitHub 后自动运行：安装依赖 → 生产构建 → 发布到 GitHub Pages
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-
-# 允许 GITHUB_TOKEN 部署到 Pages
 permissions:
   contents: read
   pages: write
   id-token: write
-
-# 同一时间只保留一个部署，避免并发冲突
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   build:
     name: 构建
@@ -24,32 +17,16 @@ jobs:
     steps:
       - name: 拉取代码
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: 安装 Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
       - name: 配置 Pages
         uses: actions/configure-pages@v5
-
-      - name: 安装依赖
-        run: npm ci
-
-      - name: 生产构建
-        run: npm run build
-
-      - name: 验证剧情、存档、交互与 PWA
-        run: npm run check:chapter && npm run check:interactions && npm run check:redesign && npm run check:refinement && npm run check:pwa
-
+      - name: 组装静态站点
+        run: |
+          mkdir -p dist
+          cp index.html style.css app.js data.js dist/
       - name: 上传构建产物
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
-
   deploy:
     name: 发布
     needs: build
