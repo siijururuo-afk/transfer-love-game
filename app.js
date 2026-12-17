@@ -14,7 +14,8 @@ flat.forEach(f => f.app = appOf(f.t));
 const groups = [];
 flat.forEach(f => {
   const last = groups[groups.length - 1];
-  if (last && last.app === f.app && last.ch === f.ch) { last.end = f.g; }
+  const newPost = (f.t === 'theqoo_post' && /^\[.+\]$/.test(f.x)) || f.t === 'youtube_post';
+  if (last && last.app === f.app && last.ch === f.ch && !newPost) { last.end = f.g; }
   else groups.push({app: f.app, ch: f.ch, start: f.g, end: f.g});
 });
 groups.forEach((g, gi) => { for (let i = g.start; i <= g.end; i++) flat[i].group = gi; });
@@ -186,10 +187,11 @@ function itemHTML(f, isLatest, groupItems) {
     case 'theqoo_comment': {
       if (/^评论/.test(f.x)) return `<div class="tq-count">${x}</div>`;
       if (/^\d+\.\s/.test(f.x)) return `<div class="tq-comment" style="border-bottom:none;padding-bottom:0"><div class="c-meta"><b>${x.replace(/(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)/, '익명의 더쿠')}</b><span>${likeBtn(f, '추천 ' + (hash(f.g) % 240 + 3 + (likes.has(f.g) ? 1 : 0)))}</span></div></div>`;
-      const reply = f.x.startsWith('ㄴ');
+      const hasNumbered = groupItems.some(it => /^\d+\.\s/.test(it.x));
+      const reply = f.x.startsWith('ㄴ') && hasNumbered;
       const prev = flat[f.g - 1];
       const afterNum = prev && /^\d+\.\s/.test(prev.x);
-      return `<div class="tq-comment ${reply ? 'reply' : ''}">${afterNum ? '' : `<div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (hash(f.g) % 240 + 3 + (likes.has(f.g) ? 1 : 0)))}</span></div>`}<p>${esc(reply ? f.x.slice(1) : f.x)}</p></div>`;
+      return `<div class="tq-comment ${reply ? 'reply' : ''}">${afterNum ? '' : `<div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (hash(f.g) % 240 + 3 + (likes.has(f.g) ? 1 : 0)))}</span></div>`}<p>${esc(f.x.replace(/^ㄴ/, ''))}</p></div>`;
     }
     case 'youtube_post': {
       if (PLACEHOLDER.test(f.x)) return '';
@@ -209,7 +211,7 @@ function itemHTML(f, isLatest, groupItems) {
       const hues = ['#7c4dff', '#00bfa5', '#ff6d00', '#2962ff', '#c51162', '#558b2f'];
       const hh = hash(f.g);
       return `<div class="yt-comment"><span class="ava" style="background:${hues[hh % 6]}">익</span>
-        <div><small>@익명의시청자${hh % 900 + 10} · ${hh % 20 + 1}시간 전</small><p>${esc(reply ? f.x.slice(1) : f.x)}</p>
+        <div><small>@익명의시청자${hh % 900 + 10} · ${hh % 20 + 1}시간 전</small><p>${esc(f.x.replace(/^ㄴ/, ''))}</p>
         <div class="yt-like">${likeBtn(f, '👍 ' + ((hh % 1800 + 12 + (likes.has(f.g) ? 1 : 0)).toLocaleString('ko-KR')))} &nbsp; 답글</div></div></div>`;
     }
     case 'sms': {
