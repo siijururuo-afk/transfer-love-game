@@ -48,6 +48,7 @@ const nextItem = () => flat[pos] || null;
 const epOf = g => flat[Math.min(g, TOTAL - 1)].ch;
 const epStart = ci => flat.find(f => f.ch === ci).g;
 const epEnd = ci => { const a = flat.filter(f => f.ch === ci); return a[a.length - 1].g + 1; };
+const hash = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >> 13; h = h * 1274126177 >>> 0; return (h ^ h >> 16) >>> 0; };
 const epLabel = ci => ci < 10 ? (ci + 1) + '화' : '번외 ' + (ci === 10 ? '상' : '하');
 /* items that are pure headers: revealing one also reveals what follows,
    so a tap never lands on a lone title / comment-count / Q line */
@@ -122,7 +123,7 @@ function renderHome() {
     <button class="widget" id="continue">
       <small>환승연애10 · ${epLabel(ci)}</small>
       <h2>${pos >= TOTAL ? '다 읽었어요' : pos === 0 ? '첫 방송 시작하기' : '이어서 보기'}</h2>
-      <p>${D.chapters[ci].title} · 전체 ${Math.round(pos / TOTAL * 100)}%</p>
+      <p>${EP_DATE[ci]} 방송 · 전체 ${Math.round(pos / TOTAL * 100)}%</p>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </button>
     <div class="apps">
@@ -130,7 +131,7 @@ function renderHome() {
       ${icon('photos')}${icon('files')}${icon('notes')}
       <button class="app-icon" data-go="chapters"><span class="glyph g-chapters">▦</span>에피소드</button>
       <button class="app-icon" data-go="text"><span class="glyph g-text">Aa</span>텍스트 모드</button>
-      <button class="app-icon" data-deco="캘린더"><span class="glyph g-calendar">금<b>14</b></span>캘린더</button>
+      <button class="app-icon" data-deco="캘린더"><span class="glyph g-calendar">금<b>${EP_DATE[ci].match(/\d+일/)[0].replace('일','')}</b></span>캘린더</button>
       <button class="app-icon" data-deco="시계"><span class="glyph g-clock">◷</span>시계</button>
       <button class="app-icon" data-go="lock"><span class="glyph g-settings">⚙</span>잠금 화면</button>
     </div>
@@ -174,18 +175,21 @@ function itemHTML(f, isLatest, groupItems) {
       const first = groupItems[0] === f;
       const title = x.replace(/^\[|\]$/g, '').replace(/\.(jpg|gif)$/i, '')
         .replace(/^(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)\s*[ㅣ丨|]?\s*/, '');
+      const views = (hash(f.g) % 38000 + 2400).toLocaleString('ko-KR');
+      const rec = hash(f.g * 3 + 1) % 860 + 37;
+      const lastPost = !flat[f.g + 1] || flat[f.g + 1].t !== 'theqoo_post';
+      const actions = lastPost ? `<div class="tq-actions">${likeBtn(f, '추천 ' + (rec + (likes.has(f.g) ? 1 : 0)))}<button data-advance="1">댓글 쓰기</button></div>` : '';
       if (first) return `<div class="tq-post">${title ? `<h3>${title}</h3>` : ''}
-        <div class="tq-meta"><span>익명의 더쿠</span><span>조회 ${1200 + f.g * 7 % 48000}</span><span>추천 ${40 + f.g % 900}</span></div>
-        <div class="tq-actions">${likeBtn(f, '추천 ' + (40 + f.g % 900))}<button data-advance="1">댓글 쓰기</button></div></div>`;
-      return `<div class="tq-post" style="border-bottom:none;padding-top:0"><p class="tq-body">${title && title !== x ? title : x}</p></div>`;
+        <div class="tq-meta"><span>익명의 더쿠</span><span>조회 ${views}</span><span>추천 ${rec}</span></div>${actions}</div>`;
+      return `<div class="tq-post" style="border-bottom:none;padding-top:0"><p class="tq-body">${title && title !== x ? title : x}</p>${actions}</div>`;
     }
     case 'theqoo_comment': {
       if (/^评论/.test(f.x)) return `<div class="tq-count">${x}</div>`;
-      if (/^\d+\.\s/.test(f.x)) return `<div class="tq-comment" style="border-bottom:none;padding-bottom:0"><div class="c-meta"><b>${x.replace(/(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)/, '익명의 더쿠')}</b><span>${likeBtn(f, '추천 ' + (f.g % 300))}</span></div></div>`;
+      if (/^\d+\.\s/.test(f.x)) return `<div class="tq-comment" style="border-bottom:none;padding-bottom:0"><div class="c-meta"><b>${x.replace(/(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)/, '익명의 더쿠')}</b><span>${likeBtn(f, '추천 ' + (hash(f.g) % 240 + 3 + (likes.has(f.g) ? 1 : 0)))}</span></div></div>`;
       const reply = f.x.startsWith('ㄴ');
       const prev = flat[f.g - 1];
       const afterNum = prev && /^\d+\.\s/.test(prev.x);
-      return `<div class="tq-comment ${reply ? 'reply' : ''}">${afterNum ? '' : `<div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (f.g % 400))}</span></div>`}<p>${esc(reply ? f.x.slice(1) : f.x)}</p></div>`;
+      return `<div class="tq-comment ${reply ? 'reply' : ''}">${afterNum ? '' : `<div class="c-meta"><b>익명의 더쿠</b><span>${likeBtn(f, '추천 ' + (hash(f.g) % 240 + 3 + (likes.has(f.g) ? 1 : 0)))}</span></div>`}<p>${esc(reply ? f.x.slice(1) : f.x)}</p></div>`;
     }
     case 'youtube_post': {
       if (PLACEHOLDER.test(f.x)) return '';
@@ -203,9 +207,10 @@ function itemHTML(f, isLatest, groupItems) {
       if (/^评论/.test(f.x)) return `<div class="tq-count" style="color:#fff">${x}</div>`;
       const reply = f.x.startsWith('ㄴ');
       const hues = ['#7c4dff', '#00bfa5', '#ff6d00', '#2962ff', '#c51162', '#558b2f'];
-      return `<div class="yt-comment"><span class="ava" style="background:${hues[f.g % 6]}">익</span>
-        <div><small>@익명의시청자${f.g % 90 + 10} · ${1 + f.g % 23}시간 전</small><p>${esc(reply ? f.x.slice(1) : f.x)}</p>
-        <div class="yt-like">${likeBtn(f, '👍 ' + (f.g % 2000))} &nbsp; 답글</div></div></div>`;
+      const hh = hash(f.g);
+      return `<div class="yt-comment"><span class="ava" style="background:${hues[hh % 6]}">익</span>
+        <div><small>@익명의시청자${hh % 900 + 10} · ${hh % 20 + 1}시간 전</small><p>${esc(reply ? f.x.slice(1) : f.x)}</p>
+        <div class="yt-like">${likeBtn(f, '👍 ' + ((hh % 1800 + 12 + (likes.has(f.g) ? 1 : 0)).toLocaleString('ko-KR')))} &nbsp; 답글</div></div></div>`;
     }
     case 'sms': {
       const out = f.x === '发送完毕';
@@ -219,10 +224,10 @@ function itemHTML(f, isLatest, groupItems) {
       const next = flat[f.g + 1];
       const showStamp = !next || next.t !== 'kkt' || next.s !== f.s;
       return `<div class="kkt-msg ${me ? 'me' : ''}">
-        <span class="avatar ${grouped ? 'hidden' : ''}"></span>
+        <span class="avatar ${grouped ? 'hidden' : ''}">${esc((f.s || '익').slice(0, 1))}</span>
         <span class="kkt-col">${!me && !grouped ? `<span class="kkt-name">${esc(f.s || '익명')}</span>` : ''}
         <span class="kkt-bubble">${esc(bodyOf(f))}</span></span>
-        <span class="kkt-stamp">${me ? '<span class="kkt-unread">1</span>' : ''}${showStamp ? EP_TIME[f.ch] : ''}</span></div>`;
+        <span class="kkt-stamp">${me && !flat.slice(f.g + 1, pos).some(n2 => n2.t === 'kkt' && n2.s && n2.s !== '宇硕') ? '<span class="kkt-unread">1</span>' : ''}${showStamp ? EP_TIME[f.ch] : ''}</span></div>`;
     }
     case 'instagram':
       return `<div class="ig-post-head"><span class="ig-ring"><i>승</i></span><b>seungseok.official</b></div>
@@ -246,11 +251,11 @@ function headHTML(app, ci) {
   switch (app) {
     case 'tving': return `<div class="app-head">${back}<span class="tving-logo">TVING<i>.</i></span><span class="sub">환승연애10 ${epLabel(ci)}</span>${tools}</div>
       <div class="tving-player"><span class="live-tag"><b>●</b> 본방송</span><span class="play">▶</span>
-      <span class="player-title">환승연애10 ${epLabel(ci)}</span></div>`;
+      <span class="player-title">환승연애10 ${epLabel(ci)}</span><span class="player-bar"><i style="width:${Math.round((pos - epStart(ci)) / (epEnd(ci) - epStart(ci)) * 100)}%"></i></span></div>`;
     case 'theqoo': return `<div class="app-head">${back}<span class="theqoo-logo">theqoo<i>.</i></span>${tools}</div>
       <div class="theqoo-board"><b>스퀘어</b><span>핫게시판</span><span>연예</span><span>방송</span></div>`;
     case 'youtube': return `<div class="app-head">${back}<span class="title">▶ YouTube</span>${tools}</div>
-      <div class="yt-player"><span class="live">LIVE</span><span class="dur">${EP_TIME[ci]}</span></div>`;
+      <div class="yt-player"><span class="player-bar"><i style="width:${Math.round((pos - epStart(ci)) / (epEnd(ci) - epStart(ci)) * 100)}%"></i></span></div>`;
     case 'messages': return `<div class="msg-head" style="position:relative"><button class="back" id="to-home" style="position:absolute;left:12px;top:14px;font-size:26px;color:#0a84ff">‹</button><button class="head-btn" id="to-eps" style="position:absolute;right:12px;top:18px">목록</button><div class="ava">제</div><b>제작진</b> <span>›</span></div>`;
     case 'kkt': return `<div class="kkt-head"><button class="back" id="to-home">‹</button>
       <span class="room">승연 <small>2</small></span><span class="icons">⌕</span><button class="head-btn" id="to-eps">목록</button></div>`;
@@ -290,13 +295,12 @@ function renderStory(keepScroll) {
   $('#screen').innerHTML = `
   <div class="app-screen app-${app}">
     ${headHTML(app, ci)}
-    <div class="ep-progress"><i style="width:${pct}%"></i></div>
     <div class="scroll" id="story-scroll">${body}
       ${atEpEnd ? `<div class="end-card"><small style="color:#ff153c;font-weight:800">환승연애10</small>
         <h3>${epLabel(ci)} 종료</h3><p>${pos >= TOTAL ? '번외까지 모두 읽었어요. 승석은 행복하게 살고 있어요.' : '다음 이야기가 곧 도착해요'}</p>
         ${pos < TOTAL ? '<button id="next-ep">다음 화 보기</button>' : ''}<button class="ghost" id="end-home">홈으로</button></div>` : ''}
     </div>
-    ${footHTML(app)}
+    ${atEpEnd ? '' : footHTML(app)}
   </div>`;
   const sc = $('#story-scroll'); sc.scrollTop = keepScroll != null ? keepScroll : sc.scrollHeight;
   const adv = () => advance();
@@ -306,7 +310,10 @@ function renderStory(keepScroll) {
   ['prev','prev2'].forEach(id=>{const b=document.getElementById(id); if(b){ b.disabled = pos<=1; b.style.opacity = pos<=1 ? .35 : 1; b.onclick=()=>goPrev(); }});
   const ne = $('#next-ep'); if (ne) ne.onclick = adv;
   const eh = $('#end-home'); if (eh) eh.onclick = renderHome;
+  let downX = 0, downY = 0;
+  sc.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
   sc.addEventListener('click', e => {
+    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 12) return;
     const like = e.target.closest('[data-like]');
     if (like) {
       const gId = +like.dataset.like;
@@ -345,8 +352,9 @@ function renderChapters() {
     <div class="scroll">
     ${D.chapters.map((c, ci) => {
       const s = epStart(ci), e = epEnd(ci), done = Math.max(0, Math.min(pos, e) - s);
-      return `<button class="ep-row" data-ep="${ci}"><span class="ep-thumb">${ci < 10 ? ci + 1 : '番'}</span>
-        <span class="grow"><b>환승연애10 ${epLabel(ci)}</b><small>${esc(c.title)} · ${c.items.length}개 장면</small>
+      const status = done >= e - s ? '시청 완료' : done > 0 ? '이어서 보기' : EP_DATE[ci] + ' 방송';
+      return `<button class="ep-row ${done > 0 && done < e - s ? 'now' : ''}" data-ep="${ci}"><span class="ep-thumb" style="filter:hue-rotate(${ci * 24}deg)">${ci < 10 ? ci + 1 : '번외'}</span>
+        <span class="grow"><b>환승연애10 ${epLabel(ci)}</b><small>${status}</small>
         <span class="bar"><i style="width:${Math.round(done / (e - s) * 100)}%"></i></span></span>
         <span style="color:#c7c7cc;font-size:20px">›</span></button>`;
     }).join('')}

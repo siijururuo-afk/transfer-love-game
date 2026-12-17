@@ -300,3 +300,43 @@ button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;pad
 .yt-qa b.blue{background:#2f6fed}
 .yt-qa p{margin:0;line-height:1.65;color:#f2f2f5}
 .memo-link{display:inline-block;padding:10px 16px;border-radius:999px;background:#fff3bf;color:#7a5b00;font-weight:700;text-decoration:none}
+
+/* ---- v4 polish ---- */
+.player-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.28);z-index:3}
+.player-bar i{display:block;height:100%;background:#ff153c;transition:width .35s}
+.app-youtube .player-bar i{background:#ff0000}
+.tving-player{height:104px}
+.tving-player .play{font-size:26px;opacity:.92}
+.yt-player{aspect-ratio:auto;height:150px}
+.yt-player::after{font-size:38px}
+.sub-line{color:rgba(255,255,255,.8);font-size:16.5px;line-height:1.72}
+.sub-line.latest{color:#fff;font-weight:500}
+.tving-list{gap:16px;padding:18px 20px 10px}
+.interview-card p{line-height:1.72}
+.lock{justify-content:flex-start}
+.notif-stack{margin-top:auto}
+.lock-date{margin-top:78px}
+.home .apps{gap:26px 8px;padding-top:26px}
+.widget{box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.ep-row.now{outline:2px solid #ff153c;outline-offset:-2px}
+.ep-thumb{font-size:17px}
+.memo-link{padding:5px 13px;font-size:14.5px;border-radius:999px}
+.note-page p{line-height:33px}
+.msg-head{padding-top:12px}
+.msg-head .ava{width:44px;height:44px;font-size:19px}
+.kkt-msg .avatar{background:linear-gradient(145deg,#8fb6d9,#5b84ad);color:#fff;font-size:16px}
+.kkt-msg .avatar:empty::after{display:none}
+.text-body{font-size:16.5px;line-height:1.8}
+.text-body p{margin-bottom:11px}
+.advance{margin-bottom:calc(16px + env(safe-area-inset-bottom))}
+.kkt-input,.msg-input,.fake-input{margin-bottom:calc(12px + env(safe-area-inset-bottom));padding-bottom:12px}
+.dock{margin-bottom:calc(20px + env(safe-area-inset-bottom))}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#story-scroll>*:last-child,.tving-list>*:last-child,.kkt-list>*:last-child,.msg-list>*:last-child{animation:rise .28s ease both}
+.app-icon:active .glyph{transform:scale(.92)}
+.app-icon .glyph{transition:transform .12s}
+.notif:active{transform:scale(.985)}
+.notif{transition:transform .12s}
+.advance:active,.end-card button:active{transform:scale(.98)}
+@media(max-width:520px){.lock-date{margin-top:56px}.msg-head{padding-top:10px}}
+.memo-link{line-height:1.4}
