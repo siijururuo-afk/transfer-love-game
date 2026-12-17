@@ -340,28 +340,3 @@ button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;pad
 .advance:active,.end-card button:active{transform:scale(.98)}
 @media(max-width:520px){.lock-date{margin-top:56px}.msg-head{padding-top:10px}}
 .memo-link{line-height:1.4}
-
-/* ---- X letter: handwritten paper ---- */
-.app-files{background:#e8e4da}
-.doc{margin:14px 12px 20px;border-radius:3px;transform:rotate(-.35deg);
- background:
-  repeating-linear-gradient(180deg,transparent 0 37px,rgba(120,140,180,.20) 37px 38px),
-  linear-gradient(180deg,#fffdf4,#fbf6e9);
- background-position:0 30px,0 0;
- box-shadow:0 14px 34px rgba(60,50,30,.28),0 2px 6px rgba(60,50,30,.18);
- padding:36px 30px 44px;position:relative}
-.doc::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:1px;background:rgba(220,120,120,.35)}
-.doc h3{font-family:"Ma Shan Zheng","LXGW WenKai TC","Kaiti SC",cursive;font-size:24px;letter-spacing:.35em;color:#2b2b33;margin-bottom:20px;font-weight:400}
-.doc p{font-family:"LXGW WenKai TC","Ma Shan Zheng","Kaiti SC","STKaiti",cursive;
- font-size:19px;line-height:38px;text-indent:2em;margin:0;color:#26262e;letter-spacing:.02em}
-.doc p:nth-child(odd){transform:rotate(.12deg)}
-.doc p:nth-child(even){transform:rotate(-.1deg)}
-
-/* ---- X letter v2: narration plain, letter handwritten ---- */
-.doc{background:linear-gradient(180deg,#fffdf6,#faf5e8);transform:none}
-.doc::before{display:none}
-.doc h3{font-family:"Ma Shan Zheng",cursive;font-size:26px;color:#333}
-.doc p.doc-narr{font-family:-apple-system,"PingFang SC",sans-serif;font-size:15.5px;line-height:1.75;
- color:#6b6b72;text-indent:0;margin:0 0 16px;transform:none}
-.doc p.doc-letter{font-family:"Ma Shan Zheng","LXGW WenKai TC",cursive;font-size:21px;line-height:1.9;
- color:#1e2a4a;text-indent:2em;margin:0 0 10px;letter-spacing:.03em}
