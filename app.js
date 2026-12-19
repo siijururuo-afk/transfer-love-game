@@ -50,6 +50,8 @@ const epOf = g => flat[Math.min(g, TOTAL - 1)].ch;
 const epStart = ci => flat.find(f => f.ch === ci).g;
 const epEnd = ci => { const a = flat.filter(f => f.ch === ci); return a[a.length - 1].g + 1; };
 const hash = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >> 13; h = h * 1274126177 >>> 0; return (h ^ h >> 16) >>> 0; };
+const timeOf = f => { const base = EP_TIME[f.ch].split(':').map(Number); let m = base[0]*60+base[1] + ((f.idx*2 + hash(f.g)%3) % 170); m %= 1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const gapBefore = f => f.idx>0 && hash(f.g*7)%9===0;
 const epLabel = ci => ci < 10 ? (ci + 1) + '화' : '번외 ' + (ci === 10 ? '상' : '하');
 /* items that are pure headers: revealing one also reveals what follows,
    so a tap never lands on a lone title / comment-count / Q line */
@@ -94,6 +96,7 @@ function renderLock() {
         <span style="flex:1"><b>${a.name}<small>지금</small></b>
         <p>${pos >= TOTAL ? '환승연애, 마지막 이야기까지 모두 읽었어요' : pos === 0 ? '환승연애10 첫 방송이 시작됐어요' : '환승연애 ' + epLabel(ci) + ' · 새로운 이야기가 도착했어요'}</p></span>
       </button>
+      ${pos>0&&pos<TOTAL?`<button class="notif" data-act="unlock"><span class="n-icon g-kkt">💬</span><span style="flex:1"><b>KakaoTalk<small>${EP_TIME[ci]}</small></b><p>승연 · 읽지 않은 메시지가 있어요</p></span></button>`:''}
       <button class="notif" data-act="chapters">
         <span class="n-icon g-chapters">▦</span>
         <span style="flex:1"><b>에피소드<small>${Math.round(pos / TOTAL * 100)}%</small></b>
@@ -112,7 +115,7 @@ function renderLock() {
 /* ---------- home ---------- */
 function icon(app, extra) {
   const a = APPS[app];
-  const badge = nextItem() && nextItem().app === app ? '<span class="badge">1</span>' : '';
+  let badge=''; const n0=nextItem(); if(n0&&n0.app===app){let c=0; for(let i=pos;i<TOTAL&&flat[i].app===app&&flat[i].ch===n0.ch;c++,i++); badge='<span class="badge">'+Math.min(c,99)+'</span>';}
   return `<button class="app-icon" data-app="${app}"><span class="glyph ${a.cls}">${a.glyph}${badge}</span>${extra === false ? '' : a.name}</button>`;
 }
 function renderHome() {
@@ -173,7 +176,7 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'theqoo_post': {
       if (PLACEHOLDER.test(f.x)) return `<div class="tq-img">${f.x.includes('视频') || f.x.includes('动图') ? '▶' : '🖼'}</div>`;
-      const first = groupItems[0] === f;
+      const first = !flat[f.g-1] || flat[f.g-1].group!==f.group;
       const title = x.replace(/^\[|\]$/g, '').replace(/\.(jpg|gif)$/i, '')
         .replace(/^(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)\s*[ㅣ丨|]?\s*/, '');
       const views = (hash(f.g) % 38000 + 2400).toLocaleString('ko-KR');
@@ -195,7 +198,7 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'youtube_post': {
       if (PLACEHOLDER.test(f.x)) return '';
-      const first = groupItems[0] === f;
+      const first = !flat[f.g-1] || flat[f.g-1].group!==f.group;
       if (first) return `<div class="yt-title">${x.replace(/^\[|\]$/g, '')}</div>
         <div class="yt-channel"><span class="yt-ava">승</span><span><b>승석 커플</b><small>구독자 ${12 + f.ch}만 명</small></span>
         <button class="yt-sub" data-like="${f.g}">${likes.has(f.g) ? '구독 중' : '구독'}</button></div>`;
@@ -216,7 +219,7 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'sms': {
       const out = f.x === '发送完毕';
-      return `<div class="bubble-ios ${out ? 'green' : 'in'}">${x}</div>`;
+      return `<div class="bubble-wrap ${out?'out':'in'}"><div class="bubble-ios ${out ? 'green' : 'in'}">${x}</div><span class="msg-meta">${timeOf(f)}${out?' · 읽음':''}</span></div>`;
     }
     case 'kkt': {
       if (!f.s) return `<div class="kkt-narr">${x}</div>`;
@@ -229,7 +232,7 @@ function itemHTML(f, isLatest, groupItems) {
         <span class="avatar ${grouped ? 'hidden' : ''}">${esc((f.s || '익').slice(0, 1))}</span>
         <span class="kkt-col">${!me && !grouped ? `<span class="kkt-name">${esc(f.s || '익명')}</span>` : ''}
         <span class="kkt-bubble">${esc(bodyOf(f))}</span></span>
-        <span class="kkt-stamp">${me && !flat.slice(f.g + 1, pos).some(n2 => n2.t === 'kkt' && n2.s && n2.s !== '宇硕') ? '<span class="kkt-unread">1</span>' : ''}${showStamp ? EP_TIME[f.ch] : ''}</span></div>`;
+        <span class="kkt-stamp">${me && !flat.slice(f.g + 1, pos).some(n2 => n2.t === 'kkt' && n2.s && n2.s !== '宇硕') ? '<span class="kkt-unread">1</span>' : ''}${showStamp ? timeOf(f) : ''}</span></div>`;
     }
     case 'instagram':
       return `<div class="ig-post-head"><span class="ig-ring"><i>승</i></span><b>seungseok.official</b></div>
@@ -243,7 +246,7 @@ function itemHTML(f, isLatest, groupItems) {
       return `<p>${x}</p>`;
     case 'memo':
       if (/^https?:\/\//.test(f.x)) return `<p><a class="memo-link" href="${esc(f.x)}" target="_blank" rel="noopener">🎵 BGM / 참고 링크 열기</a></p>`;
-      return `<p class="${groupItems[0] === f && f.x.length <= 25 ? 'note-title' : ''}">${x}</p>`;
+      return `<p class="${(!flat[f.g-1]||flat[f.g-1].group!==f.group) && f.x.length <= 25 ? 'note-title' : ''}">${x}</p>`;
     default: return `<div class="sub-line">${x}</div>`;
   }
 }
@@ -284,7 +287,8 @@ function renderStory(keepScroll) {
   const app = f.app, ci = f.ch;
   chrome(APPS[app].dark || app === 'photos');
   const g = groups[f.group];
-  const items = flat.slice(g.start, Math.min(pos, g.end + 1));
+  const histStart = (()=>{let st=g.start; for(let i=g.start-1;i>=epStart(ci);i--){ if(flat[i].app===app) st=i; } return st;})();
+  const items = flat.slice(histStart, Math.min(pos, g.end + 1)).filter(it=>it.app===app);
   const pct = Math.round((pos - epStart(ci)) / (epEnd(ci) - epStart(ci)) * 100);
   const atEpEnd = pos === epEnd(ci);
   let body;
@@ -305,6 +309,10 @@ function renderStory(keepScroll) {
     ${atEpEnd ? '' : footHTML(app)}
   </div>`;
   const sc = $('#story-scroll'); sc.scrollTop = keepScroll != null ? keepScroll : sc.scrollHeight;
+  const pill=document.createElement('button'); pill.className='new-pill'; pill.textContent='새 이야기 ↓'; pill.hidden=true;
+  sc.parentElement.appendChild(pill);
+  sc.addEventListener('scroll',()=>{ pill.hidden = sc.scrollHeight-sc.scrollTop-sc.clientHeight < 240; });
+  pill.onclick=()=>{ sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'}); pill.hidden=true; };
   const adv = () => advance();
   ['advance', 'advance2'].forEach(id => { const b = document.getElementById(id); if (b) b.onclick = adv; });
   const home = $('#to-home'); if (home) home.onclick = renderHome;
@@ -324,18 +332,32 @@ function renderStory(keepScroll) {
     }
     if (e.target.closest('[data-advance]')) { advance(); return; }
     if (e.target.closest('button, a')) return;
+    if (sc.scrollHeight-sc.scrollTop-sc.clientHeight > 240) return; // reading history: tap doesn't advance
     if (String(window.getSelection())) return;
     advance();
   });
 }
 let lastAdvance = 0;
+let typing=false;
 function advance() {
   const now = Date.now();
-  if (now - lastAdvance < 200) return;   // swallow double-tap double-fire
+  if (typing || now - lastAdvance < 200) return;
   lastAdvance = now;
   if (pos >= TOTAL) { renderChapters(); return; }
-  pos++; reveal(); save();
-  renderStory();
+  const n = flat[pos], prev = flat[pos-1];
+  const doReveal = () => { const beforeApp = prev && prev.app; pos++; reveal(); save(); renderStory();
+    const curApp = flat[Math.min(pos-1,TOTAL-1)].app;
+    if (beforeApp && curApp !== beforeApp) notifyApp(curApp); };
+  const incomingChat = n && ((n.t==='kkt' && n.s && n.s!=='宇硕') || (n.t==='sms' && n.x!=='发送完毕'));
+  if (incomingChat && prev && prev.app===n.app) {
+    typing = true;
+    const sc = $('#story-scroll');
+    if (sc) { const d=document.createElement('div'); d.className='typing-row'; d.innerHTML = n.t==='kkt'
+      ? '<span class="avatar">'+esc((n.s||'익').slice(0,1))+'</span><span class="typing-bubble"><i></i><i></i><i></i></span>'
+      : '<span class="typing-bubble ios"><i></i><i></i><i></i></span>';
+      (sc.querySelector('.kkt-list,.msg-list')||sc).appendChild(d); sc.scrollTop=sc.scrollHeight; }
+    setTimeout(()=>{ typing=false; doReveal(); }, Math.min(1500, 550 + n.x.length*18));
+  } else doReveal();
 }
 function goPrev() {
   if (pos <= 1) return;
