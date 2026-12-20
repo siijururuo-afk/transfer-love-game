@@ -364,3 +364,29 @@ button{font:inherit;cursor:pointer;background:none;border:none;color:inherit;pad
 .notif-stack .notif:nth-child(3){animation-delay:.24s}
 .badge{animation:pop .35s ease both}
 @keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+
+/* ---- v10: screenshot-real, no game chrome ---- */
+#hint{display:none}
+body{background:#0a0a0c}
+.lock,.home{background:linear-gradient(180deg,#1c2739 0%,#43536e 30%,#8d7a6b 58%,#2a2c38 100%)}
+.lock::before,.home::before{background:radial-gradient(300px 200px at 72% 18%,rgba(255,205,160,.55),transparent 70%),radial-gradient(500px 340px at 15% 85%,rgba(10,14,28,.65),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 2px,transparent 2px 4px)}
+.lock-time{font-weight:600;letter-spacing:-1px}
+.lock-hint{font-size:0}
+.lock-hint::after{content:"";display:block;width:140px;height:5px;border-radius:3px;background:rgba(255,255,255,.9);margin:0 auto}
+.g-messages::after{content:"";width:34px;height:26px;background:#fff;border-radius:13px;position:relative}
+.g-messages::before{content:"";position:absolute;width:12px;height:12px;background:#fff;transform:rotate(45deg);bottom:14px;left:18px;border-radius:2px}
+.g-kkt{font-size:13px!important;letter-spacing:.02em}
+.g-kkt{font-size:30px!important;filter:sepia(1) saturate(2) hue-rotate(-15deg) brightness(.55)}
+.app-icon .glyph{overflow:visible}
+.widget{background:rgba(20,22,30,.38)}
+.widget .bar{display:none}
+.advance{background:transparent!important;color:rgba(255,255,255,.55);font-size:13px;font-weight:400;padding:8px;margin:4px 14px calc(10px + env(safe-area-inset-bottom))}
+.app-theqoo .advance,.app-messages .advance{color:#bbb}
+.tving-player .play{display:none}
+.yt-player::after{content:"";width:58px;height:40px;background:rgba(0,0,0,.72);border-radius:11px}
+.yt-player::before{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;z-index:2}
+.ig-img,.photo-img{font-size:0}
+.end-card{border-radius:4px;box-shadow:none;background:#111;color:#fff}
+.end-card p{color:#aaa}
+.head-btn{font-size:12px;opacity:.55}
+.ep-progress{display:none}

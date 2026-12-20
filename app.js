@@ -25,7 +25,7 @@ const APPS = {
   theqoo:{name:'theqoo', glyph:'theqoo', cls:'g-theqoo', dark:false},
   youtube:{name:'YouTube', glyph:'▶', cls:'g-youtube', dark:true},
   instagram:{name:'Instagram', glyph:'◎', cls:'g-instagram', dark:false},
-  messages:{name:'메시지', glyph:'💬', cls:'g-messages', dark:false},
+  messages:{name:'메시지', glyph:'', cls:'g-messages', dark:false},
   kkt:{name:'KakaoTalk', glyph:'💬', cls:'g-kkt', dark:false},
   photos:{name:'사진', glyph:'✿', cls:'g-photos', dark:false},
   files:{name:'파일', glyph:'▤', cls:'g-files', dark:false},
@@ -78,7 +78,7 @@ function toast(html) {
 }
 function notifyApp(app) {
   const a = APPS[app];
-  toast(`<span class="n-icon ${a.cls}" style="width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex:none">${a.glyph}</span><span><b>${a.name}</b><br>새로운 이야기가 도착했어요</span>`);
+  toast(`<span class="n-icon ${a.cls}" style="width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;flex:none">${a.glyph}</span><span><b>${a.name}</b><br>새 메시지가 도착했어요</span>`);
 }
 
 /* ---------- lock ---------- */
@@ -94,16 +94,16 @@ function renderLock() {
       <button class="notif" data-act="unlock">
         <span class="n-icon ${a.cls}">${a.glyph}</span>
         <span style="flex:1"><b>${a.name}<small>지금</small></b>
-        <p>${pos >= TOTAL ? '환승연애, 마지막 이야기까지 모두 읽었어요' : pos === 0 ? '환승연애10 첫 방송이 시작됐어요' : '환승연애 ' + epLabel(ci) + ' · 새로운 이야기가 도착했어요'}</p></span>
+        <p>${pos >= TOTAL ? '환승연애, 마지막 이야기까지 모두 읽었어요' : pos === 0 ? '환승연애10 첫 방송이 시작됐어요' : '환승연애 ' + epLabel(ci) + ' · 새 메시지가 도착했어요'}</p></span>
       </button>
       ${pos>0&&pos<TOTAL?`<button class="notif" data-act="unlock"><span class="n-icon g-kkt">💬</span><span style="flex:1"><b>KakaoTalk<small>${EP_TIME[ci]}</small></b><p>승연 · 읽지 않은 메시지가 있어요</p></span></button>`:''}
       <button class="notif" data-act="chapters">
         <span class="n-icon g-chapters">▦</span>
-        <span style="flex:1"><b>에피소드<small>${Math.round(pos / TOTAL * 100)}%</small></b>
+        <span style="flex:1"><b>에피소드<small>지금</small></b>
         <p>${epLabel(ci)} 진행 중</p></span>
       </button>
     </div>
-    <div class="lock-bottom"><span class="lock-round">🔦</span><span class="lock-round">📷</span></div>
+    <div class="lock-bottom"><span class="lock-round">◐</span><span class="lock-round">◎</span></div>
     <div class="lock-hint">위로 쓸어올려 열기</div>
   </div>`;
   $('#lock').addEventListener('click', e => {
@@ -127,7 +127,7 @@ function renderHome() {
     <button class="widget" id="continue">
       <small>환승연애10 · ${epLabel(ci)}</small>
       <h2>${pos >= TOTAL ? '다 읽었어요' : pos === 0 ? '첫 방송 시작하기' : '이어서 보기'}</h2>
-      <p>${EP_DATE[ci]} 방송 · 전체 ${Math.round(pos / TOTAL * 100)}%</p>
+      <p>${EP_DATE[ci]} 방송</p>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </button>
     <div class="apps">
@@ -141,8 +141,8 @@ function renderHome() {
     </div>
     <div class="dots">● ○</div>
     <div class="dock">
-      <button class="app-icon" data-deco="전화"><span class="glyph g-phone">📞</span></button>
-      <button class="app-icon" data-deco="Safari"><span class="glyph g-safari">🧭</span></button>
+      <button class="app-icon" data-deco="전화"><span class="glyph g-phone">☎</span></button>
+      <button class="app-icon" data-deco="Safari"><span class="glyph g-safari">◎</span></button>
       ${icon('messages', false)}${icon('kkt', false)}
     </div>
   </div>`;
@@ -156,7 +156,7 @@ function renderHome() {
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () =>
     b.dataset.go === 'chapters' ? renderChapters() : b.dataset.go === 'text' ? renderText() : renderLock());
   document.querySelectorAll('[data-deco]').forEach(b => b.onclick = () =>
-    toast(`<span>${b.dataset.deco} · 우석의 폰이라 함부로 볼 수 없어요</span>`));
+    toast(`<span>${b.dataset.deco}</span>`));
 }
 
 /* ---------- story ---------- */
@@ -175,7 +175,7 @@ function itemHTML(f, isLatest, groupItems) {
       return `<div class="interview-card">${f.s ? `<span class="who ${f.s === '承衍' ? 'blue' : ''}">${esc(f.s)}</span>` : ''}<p>${esc(bodyOf(f))}</p></div>`;
     }
     case 'theqoo_post': {
-      if (PLACEHOLDER.test(f.x)) return `<div class="tq-img">${f.x.includes('视频') || f.x.includes('动图') ? '▶' : '🖼'}</div>`;
+      if (PLACEHOLDER.test(f.x)) return `<div class="tq-img">${f.x.includes('视频') || f.x.includes('动图') ? '▶' : ''}</div>`;
       const first = !flat[f.g-1] || flat[f.g-1].group!==f.group;
       const title = x.replace(/^\[|\]$/g, '').replace(/\.(jpg|gif)$/i, '')
         .replace(/^(匿名的德库|无名的theqoo用户|无名的Theqoo用户|匿名的theqoo网友|匿名的Theqoo)\s*[ㅣ丨|]?\s*/, '');
@@ -236,11 +236,11 @@ function itemHTML(f, isLatest, groupItems) {
     }
     case 'instagram':
       return `<div class="ig-post-head"><span class="ig-ring"><i>승</i></span><b>seungseok.official</b></div>
-        <div class="ig-img">🖼</div>
+        <div class="ig-img"></div>
         <div class="ig-actions"><button class="${likes.has(f.g) ? 'liked' : ''}" data-like="${f.g}">${likes.has(f.g) ? '♥' : '♡'}</button><span>💬</span><span>➤</span></div>
         <div class="ig-caption"><b>seungseok.official</b>${x}</div>`;
     case 'photo':
-      return `<div class="photo-card"><div class="photo-img">🏔</div>${PLACEHOLDER.test(f.x) ? '' : `<p>${x}</p>`}
+      return `<div class="photo-card"><div class="photo-img"></div>${PLACEHOLDER.test(f.x) ? '' : `<p>${x}</p>`}
         <p style="padding-top:0"><button data-like="${f.g}" style="color:#fff">${likes.has(f.g) ? '♥ 좋아요' : '♡ 좋아요'}</button></p></div>`;
     case 'file':
       return `<p>${x}</p>`;
@@ -372,7 +372,7 @@ function renderChapters() {
   $('#screen').innerHTML = `
   <div class="sheet">
     <div class="sheet-head"><button class="back" id="to-home" style="font-size:26px">‹</button><h2>에피소드</h2>
-      <span class="spacer" style="flex:1"></span><span style="color:#8a8a8e">${Math.round(pos / TOTAL * 100)}%</span></div>
+      <span class="spacer" style="flex:1"></span></div>
     <div class="scroll">
     ${D.chapters.map((c, ci) => {
       const s = epStart(ci), e = epEnd(ci), done = Math.max(0, Math.min(pos, e) - s);
